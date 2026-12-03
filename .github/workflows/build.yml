@@ -41,6 +41,7 @@ jobs:
 
       - name: Download Sherpa-ONNX voice engine
         run: |
+          cd "$PROJECT_ROOT"
           mkdir -p app/libs
           curl -fL --retry 5 --retry-delay 5 -o app/libs/sherpa-onnx-1.13.8.aar             https://github.com/k2-fsa/sherpa-onnx/releases/download/v1.13.8/sherpa-onnx-1.13.8.aar
 
@@ -60,10 +61,11 @@ jobs:
           gradle-version: "8.9"
 
       - name: Build release APK
-        run: gradle assembleRelease --no-daemon --stacktrace
+        run: cd "$PROJECT_ROOT" && gradle assembleRelease --no-daemon --stacktrace
 
       - name: Collect APK
         run: |
+          cd "$PROJECT_ROOT"
           mkdir -p out
           cp app/build/outputs/apk/release/app-release.apk out/Maira.apk
           ls -lh out/Maira.apk
@@ -72,5 +74,5 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: Maira-APK
-          path: out/Maira.apk
+          path: "$PROJECT_ROOT/out/Maira.apk"
           compression-level: 0
