@@ -1,0 +1,76 @@
+name: Build Maira APK
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Extract original ZIP project
+        run: |
+          rm -rf jarvis
+          unzip -q source.zip -d extracted
+          if [ -d extracted/jarvis ]; then cp -a extracted/jarvis/. .; else cp -a extracted/. .; fi
+          rm -rf extracted source.zip
+          test -f app/build.gradle.kts
+          test -f settings.gradle.kts
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android platform and build tools
+        run: |
+          yes | sdkmanager --licenses > /dev/null || true
+          sdkmanager "platforms;android-34" "build-tools;34.0.0"
+
+      - name: Download Sherpa-ONNX voice engine
+        run: |
+          mkdir -p app/libs
+          curl -fL --retry 5 --retry-delay 5 -o app/libs/sherpa-onnx-1.13.8.aar             https://github.com/k2-fsa/sherpa-onnx/releases/download/v1.13.8/sherpa-onnx-1.13.8.aar
+
+      - name: Download Kokoro voice model
+        run: |
+          curl -fL --retry 5 --retry-delay 5 -o kokoro.tar.bz2             https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/kokoro-int8-multi-lang-v1_0.tar.bz2
+          tar xjf kokoro.tar.bz2
+          mkdir -p app/src/main/assets/kokoro
+          cp kokoro-int8-multi-lang-v1_0/model.int8.onnx app/src/main/assets/kokoro/
+          cp kokoro-int8-multi-lang-v1_0/voices.bin app/src/main/assets/kokoro/
+          cp kokoro-int8-multi-lang-v1_0/tokens.txt app/src/main/assets/kokoro/
+          cp -r kokoro-int8-multi-lang-v1_0/espeak-ng-data app/src/main/assets/kokoro/
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+
+      - name: Build release APK
+        run: gradle assembleRelease --no-daemon --stacktrace
+
+      - name: Collect APK
+        run: |
+          mkdir -p out
+          cp app/build/outputs/apk/release/app-release.apk out/Maira.apk
+          ls -lh out/Maira.apk
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Maira-APK
+          path: out/Maira.apk
+          compression-level: 0
