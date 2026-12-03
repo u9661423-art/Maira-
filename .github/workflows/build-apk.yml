@@ -1,4 +1,4 @@
-name: Build Maira APK
+name: Build Maira Final APK
 on:
   workflow_dispatch:
   push:
@@ -17,9 +17,10 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
-      - run: gradle assembleDebug --no-daemon --stacktrace
+      - name: Build final release APK
+        run: gradle assembleRelease --no-daemon --stacktrace
       - uses: actions/upload-artifact@v4
         with:
-          name: Maira-APK
-          path: app/build/outputs/apk/debug/app-debug.apk
+          name: Maira-Final-APK-v1.0.1
+          path: app/build/outputs/apk/release/app-release.apk
           compression-level: 0
